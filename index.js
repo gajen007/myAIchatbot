@@ -23,7 +23,8 @@ app.get('/', (req, res) => {
 // API endpoint for model query
 app.post('/gajenModel', async (req, res) => {
   try {
-    const { question } = req.query;
+    // Accept question from either query params or POST body
+    const question = req.query.question || req.body.question;
     
     if (!question) {
       return res.status(400).json({ error: 'question parameter required' });
