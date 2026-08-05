@@ -159,27 +159,28 @@
         showLoading();
 
         // Send request
-        $.ajax({
-          url: API_URL,
-          type: 'POST',
-          data: { question: question },
-          dataType: 'json',
-          timeout: 30000,
-          success: function(data) {
-            removeLoading();
-            addMessage(data.answer, 'bot');
-          },
-          error: function(xhr, status, error) {
-            removeLoading();
-            let errorMsg = 'Error: Unable to get response';
-            if (xhr.responseJSON && xhr.responseJSON.error) {
-              errorMsg = 'Error: ' + xhr.responseJSON.error;
-            } else if (status === 'timeout') {
-              errorMsg = 'Error: Request timeout. Model might be thinking too long.';
-            }
-            addMessage(errorMsg, 'bot error');
-          }
-        });
+$.ajax({
+  url: API_URL,
+  type: 'POST',
+  contentType: 'application/json',
+  data: JSON.stringify({ question: question }),
+  dataType: 'json',
+  timeout: 30000,
+  success: function(data) {
+    removeLoading();
+    addMessage(data.answer, 'bot');
+  },
+  error: function(xhr, status, error) {
+    removeLoading();
+    let errorMsg = 'Error: Unable to get response';
+    if (xhr.responseJSON && xhr.responseJSON.error) {
+      errorMsg = 'Error: ' + xhr.responseJSON.error;
+    } else if (status === 'timeout') {
+      errorMsg = 'Error: Request timeout. Model might be thinking too long.';
+    }
+    addMessage(errorMsg, 'bot error');
+  }
+});
       });
 
       function addMessage(text, sender) {
