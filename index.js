@@ -3,6 +3,7 @@ const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
 const path = require('path');
+const os = require('os');
 
 const app = express();
 const PORT = 3001;
@@ -44,7 +45,28 @@ app.post('/gajenModel', async (req, res) => {
   }
 });
 
+// Get local IP address
+function getLocalIP() {
+  const interfaces = os.networkInterfaces();
+  
+  for (const name of Object.keys(interfaces)) {
+    for (const iface of interfaces[name]) {
+      // Skip internal and non-IPv4 addresses
+      if (iface.family === 'IPv4' && !iface.internal) {
+        return iface.address;
+      }
+    }
+  }
+  return 'localhost';
+}
+
+const localIP = getLocalIP();
+
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on http://0.0.0.0:${PORT}`);
-  console.log(`Access from LAN: http://192.168.X.X:${PORT}`);
+  console.log('\n' + '='.repeat(50));
+  console.log('🚀 Server is running!');
+  console.log('='.repeat(50));
+  console.log(`Local: http://localhost:${PORT}`);
+  console.log(`LAN:   http://${localIP}:${PORT}`);
+  console.log('='.repeat(50) + '\n');
 });
