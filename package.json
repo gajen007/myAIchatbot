@@ -1,0 +1,25 @@
+{
+  "name": "my_ai_chatbot",
+  "version": "1.0.0",
+  "description": "To deploy Local LLM via LAN",
+  "homepage": "https://github.com/gajen007/myAIchatbot#readme",
+  "bugs": {
+    "url": "https://github.com/gajen007/myAIchatbot/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gajen007/myAIchatbot.git"
+  },
+  "license": "ISC",
+  "author": "Gajen Dissanayake",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "axios": "^1.19.0",
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
+}
