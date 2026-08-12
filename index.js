@@ -56,14 +56,12 @@ ${context}
 Question: ${userMessage}
 Answer:`;
 
-    const genRes = await fetch('http://localhost:8080/completion', {
+    const genRes = await fetch('http://localhost:8000/completion', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, n_predict: 200 })
     });
     const genData = await genRes.json();
-
-    res.json({ answer:  });
 
     /*
     res.json({
@@ -72,10 +70,7 @@ Answer:`;
     });
     */
 
-    res.json({
-      question,
-      answer: genData.content || response.data.completion,
-    });
+    res.json({answer: genData.content || response.data.completion});
 
   } catch (error) {
     res.status(500).json({ error: error.message });
