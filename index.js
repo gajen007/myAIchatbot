@@ -24,23 +24,59 @@ app.get('/', (req, res) => {
 app.post('/gajenModel', async (req, res) => {
   try {
     // Accept question from either query params or POST body
-    const question = req.query.question || req.body.question;
+    const userMessage = req.query.question || req.body.question;
     
-    if (!question) {
+    if (!userMessage) {
       return res.status(400).json({ error: 'question parameter required' });
     }
 
+    /*
     // Forward to llama.cpp
     const response = await axios.post(`${LLAMA_URL}/completion`, {
-      prompt: question,
+      prompt: userMessage,
       n_predict: 256,
       temperature: 0.7,
     });
+    */
 
+    const retrievalRes = await fetch('http://localhost:8001/retrieve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: userMessage, n_results: 3 })
+    });
+    const { chunks } = await retrievalRes.json();
+    const context = chunks.join('\n\n');
+
+    // Step 2: build prompt and call llama-server
+    const prompt = `Use the context below to answer the question. If the answer isn't in the context, say sorry; No data available!
+
+Context:
+${context}
+
+Question: ${userMessage}
+Answer:`;
+
+    const genRes = await fetch('http://localhost:8080/completion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, n_predict: 200 })
+    });
+    const genData = await genRes.json();
+
+    res.json({ answer:  });
+
+    /*
     res.json({
       question,
       answer: response.data.content || response.data.completion,
     });
+    */
+
+    res.json({
+      question,
+      answer: genData.content || response.data.completion,
+    });
+
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
