@@ -30,31 +30,31 @@ app.post('/gajenModel', async (req, res) => {
       return res.status(400).json({ error: 'question parameter required' });
     }
 
-    /*
-    // Forward to llama.cpp
-    const response = await axios.post(`${LLAMA_URL}/completion`, {
-      prompt: userMessage,
-      n_predict: 256,
-      temperature: 0.7,
-    });
-    */
-
     const retrievalRes = await fetch('http://localhost:8001/retrieve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: userMessage, n_results: 3 })
     });
-    const { chunks } = await retrievalRes.json();
+    const { chunks, distances } = await retrievalRes.json();
+
+  const SIMILARITY_THRESHOLD = 0.45; // tune this by testing — see note below
+  const bestDistance = distances && distances.length ? distances[0] : Infinity;
+  const hasRelevantContext = chunks.length > 0 && bestDistance <= SIMILARITY_THRESHOLD;
+
+  let prompt;
+  if (hasRelevantContext) {
     const context = chunks.join('\n\n');
-
-    // Step 2: build prompt and call llama-server
-    const prompt = `Use the context below to answer the question. If the answer isn't in the context, say sorry; No data available!
-
+    prompt = `Use the context below to answer the question. If the answer isn't fully in the context, say Sorry No Data available.
 Context:
 ${context}
-
 Question: ${userMessage}
 Answer:`;
+  } else {
+    // No good match — skip context, let the model answer from its own knowledge
+    prompt = `Answer the following question using your own knowledge.
+Question: ${userMessage}
+Answer:`;
+  }
 
     const genRes = await fetch('http://localhost:8000/completion', {
       method: 'POST',
@@ -62,16 +62,7 @@ Answer:`;
       body: JSON.stringify({ prompt, n_predict: 200 })
     });
     const genData = await genRes.json();
-
-    /*
-    res.json({
-      question,
-      answer: response.data.content || response.data.completion,
-    });
-    */
-
-    res.json({answer: genData.content || response.data.completion});
-
+    res.json({answer: genData.content || response.data.completion, usedRag: hasRelevantContext});
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
