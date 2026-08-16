@@ -37,7 +37,7 @@ app.post('/gajenModel', async (req, res) => {
     });
     const { chunks, distances } = await retrievalRes.json();
 
-  const SIMILARITY_THRESHOLD = 0.45; // tune this by testing — see note below
+  const SIMILARITY_THRESHOLD = 0.65; // tune this by testing; related to distance in retrieval_service.py
   const bestDistance = distances && distances.length ? distances[0] : Infinity;
   const hasRelevantContext = chunks.length > 0 && bestDistance <= SIMILARITY_THRESHOLD;
 
