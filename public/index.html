@@ -31,6 +31,25 @@
       padding: 20px;
       border-radius: 12px 12px 0 0;
       text-align: center;
+      position: relative;
+    }
+    .header-actions {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+    }
+    .header-actions .btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+    }
+    .header-actions .btn:hover {
+      background: rgba(255, 255, 255, 0.3);
     }
     .chat-messages {
       flex: 1;
@@ -99,11 +118,17 @@
     .btn-send:hover {
       background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
     }
+    .btn-undo {
+      padding: 8px 12px;
+    }
   </style>
 </head>
 <body>
   <div class="chat-container">
     <div class="chat-header">
+      <div class="header-actions">
+        <button type="button" class="btn" id="clearChatBtn" title="Clear chat">Clear Chat</button>
+      </div>
       <h3 class="mb-0">Gajen's AI Model</h3>
       <small>Powered by llama.cpp</small>
     </div>
@@ -126,6 +151,9 @@
             placeholder="Ask a question..."
             autocomplete="off"
           >
+          <button class="btn btn-outline-secondary btn-undo" type="button" id="undoTypingBtn" title="Clear typed text">
+            &#x21B6;
+          </button>
           <button class="btn btn-send" type="submit">
             <span id="btnText">Send</span>
             <span id="spinner" class="spinner-border spinner-border-sm ms-2" style="display: none;"></span>
@@ -181,6 +209,16 @@ $.ajax({
     addMessage(errorMsg, 'bot error');
   }
 });
+      });
+
+      // Clear Chat button - empties the messages container
+      $('#clearChatBtn').on('click', function() {
+        $('#messagesContainer').empty();
+      });
+
+      // Undo Typing button - clears whatever is currently in the input field
+      $('#undoTypingBtn').on('click', function() {
+        $('#questionInput').val('').focus();
       });
 
       function addMessage(text, sender) {
