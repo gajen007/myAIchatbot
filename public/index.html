@@ -121,6 +121,44 @@
     .btn-undo {
       padding: 8px 12px;
     }
+    .msg-feedback-row {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .rating-btn {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #ced4da;
+      background: white;
+      color: #555;
+    }
+    .rating-btn:hover {
+      background: #f1f1f1;
+    }
+    .rating-btn.selected {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+    .feedback-btn {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #ced4da;
+      background: white;
+      color: #555;
+    }
+    .feedback-btn:hover {
+      background: #f1f1f1;
+    }
+    .feedback-btn.submitted {
+      background: #28a745;
+      color: white;
+      border-color: #28a745;
+    }
   </style>
 </head>
 <body>
@@ -163,6 +201,20 @@
     </div>
   </div>
 
+  <!-- Feedback Modal -->
+  <div class="modal fade" id="feedbackModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-body">
+          <textarea id="feedbackText" class="form-control" rows="4" placeholder="Tell us what went wrong or how this could be better..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-send" id="submitFeedbackBtn">Submit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- jQuery CDN -->
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <!-- Bootstrap Bundle CDN -->
@@ -196,7 +248,7 @@ $.ajax({
   timeout: 120000,
   success: function(data) {
     removeLoading();
-    addMessage(data.answer, 'bot');
+    addMessage(data.answer, 'bot', data.chatId);
   },
   error: function(xhr, status, error) {
     removeLoading();
@@ -221,7 +273,9 @@ $.ajax({
         $('#questionInput').val('').focus();
       });
 
-      function addMessage(text, sender) {
+      const RATINGS = ['Perfect', 'OK', 'Imperfect', 'Weird'];
+
+      function addMessage(text, sender, chatId) {
         const messageDiv = $('<div>').addClass('message').addClass(sender);
         const contentDiv = $('<div>').addClass('msg-content');
 
@@ -233,11 +287,96 @@ $.ajax({
         }
 
         messageDiv.append(contentDiv);
+
+        // Only successful bot replies (with a saved chatId) get rating/feedback controls
+        if (sender === 'bot' && chatId) {
+          messageDiv.attr('data-chat-id', chatId);
+
+          const feedbackRow = $('<div>').addClass('msg-feedback-row');
+
+          RATINGS.forEach(function(label) {
+            const btn = $('<button>')
+              .attr('type', 'button')
+              .addClass('rating-btn')
+              .attr('data-rating', label)
+              .text(label);
+            feedbackRow.append(btn);
+          });
+
+          const feedbackBtn = $('<button>')
+            .attr('type', 'button')
+            .addClass('feedback-btn')
+            .text('Feedback');
+          feedbackRow.append(feedbackBtn);
+
+          messageDiv.append(feedbackRow);
+        }
+
         $('#messagesContainer').append(messageDiv);
 
         // Auto scroll to bottom
         $('#messagesContainer').scrollTop($('#messagesContainer')[0].scrollHeight);
       }
+
+      // Rating button clicks (event delegation, since messages are added dynamically)
+      $('#messagesContainer').on('click', '.rating-btn', function() {
+        const $btn = $(this);
+        const rating = $btn.data('rating');
+        const $messageDiv = $btn.closest('.message');
+        const chatId = $messageDiv.attr('data-chat-id');
+
+        $.ajax({
+          url: `${API_URL}/${chatId}/rating`,
+          type: 'PATCH',
+          contentType: 'application/json',
+          data: JSON.stringify({ rating: rating }),
+          dataType: 'json',
+          success: function() {
+            $messageDiv.find('.rating-btn').removeClass('selected');
+            $btn.addClass('selected');
+          },
+          error: function() {
+            alert('Could not save your rating. Please try again.');
+          }
+        });
+      });
+
+      // Feedback button opens the modal, remembering which message it's for
+      let activeFeedbackChatId = null;
+      $('#messagesContainer').on('click', '.feedback-btn', function() {
+        const $messageDiv = $(this).closest('.message');
+        activeFeedbackChatId = $messageDiv.attr('data-chat-id');
+        $('#feedbackText').val('');
+        $('#feedbackModal').modal('show');
+      });
+
+      // Submit feedback from the modal
+      $('#submitFeedbackBtn').on('click', function() {
+        const feedbackText = $('#feedbackText').val().trim();
+        if (!feedbackText || !activeFeedbackChatId) {
+          $('#feedbackModal').modal('hide');
+          return;
+        }
+
+        const chatId = activeFeedbackChatId;
+
+        $.ajax({
+          url: `${API_URL}/${chatId}/feedback`,
+          type: 'PATCH',
+          contentType: 'application/json',
+          data: JSON.stringify({ feedback: feedbackText }),
+          dataType: 'json',
+          success: function() {
+            $(`.message[data-chat-id="${chatId}"]`).find('.feedback-btn')
+              .addClass('submitted')
+              .text('Feedback sent');
+            $('#feedbackModal').modal('hide');
+          },
+          error: function() {
+            alert('Could not save your feedback. Please try again.');
+          }
+        });
+      });
 
       function showLoading() {
         $('#btnText').text('Thinking...');
