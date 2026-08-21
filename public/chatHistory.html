@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat History</title>
+  <!-- Bootstrap CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 30px 20px;
+    }
+    .page-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      max-width: 900px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    .page-body {
+      padding: 20px;
+    }
+    .history-row {
+      cursor: pointer;
+      transition: background 0.15s ease-in;
+    }
+    .history-row:hover {
+      background: #f1f1f6;
+    }
+    .question-cell {
+      max-width: 420px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rating-badge {
+      font-size: 12px;
+    }
+    .rating-Perfect { background-color: #28a745; }
+    .rating-OK { background-color: #17a2b8; }
+    .rating-Imperfect { background-color: #ffc107; color: #333; }
+    .rating-Weird { background-color: #dc3545; }
+    .rating-none { background-color: #adb5bd; }
+    .loading, .empty-state {
+      text-align: center;
+      color: #999;
+      font-style: italic;
+      padding: 30px 0;
+    }
+    .error {
+      color: #dc3545;
+      font-weight: bold;
+      text-align: center;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <div class="page-header">
+      <h3 class="mb-0">Chat History</h3>
+      <small>All saved conversations with Gajen's AI Model</small>
+    </div>
+    <div class="page-body">
+      <div id="statusMessage" class="loading">Loading chat history...</div>
+      <table class="table table-hover align-middle" id="historyTable" style="display:none;">
+        <thead>
+          <tr>
+            <th>Question</th>
+            <th>Date / Time</th>
+            <th>Rating</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- jQuery CDN -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <!-- Bootstrap Bundle CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    $(document).ready(function() {
+      $.ajax({
+        url: '/getChatHistory',
+        type: 'GET',
+        dataType: 'json',
+        success: function(docs) {
+          if (!docs || docs.length === 0) {
+            $('#statusMessage').removeClass('loading').addClass('empty-state').text('No chat history yet.');
+            return;
+          }
+
+          const $body = $('#historyBody');
+          docs.forEach(function(doc) {
+            const rating = doc.userRating || 'none';
+            const dateStr = doc.datetime ? new Date(doc.datetime).toLocaleString() : '';
+
+            const $row = $('<tr>').addClass('history-row').attr('data-doc-id', doc._id);
+
+            const $questionCell = $('<td>').addClass('question-cell').text(doc.question || '');
+            const $dateCell = $('<td>').text(dateStr);
+            const $ratingCell = $('<td>').append(
+              $('<span>')
+                .addClass('badge rating-badge rating-' + rating)
+                .text(doc.userRating || 'Not rated')
+            );
+
+            $row.append($questionCell, $dateCell, $ratingCell);
+            $body.append($row);
+          });
+
+          $('#statusMessage').hide();
+          $('#historyTable').show();
+        },
+        error: function(xhr) {
+          const msg = (xhr.responseJSON && xhr.responseJSON.error) || 'Failed to load chat history.';
+          $('#statusMessage').removeClass('loading').addClass('error').text('Error: ' + msg);
+        }
+      });
+
+      // Clicking a row navigates to the single chat view
+      $('#historyBody').on('click', '.history-row', function() {
+        const docId = $(this).attr('data-doc-id');
+        window.location.href = '/singleChat?docID=' + encodeURIComponent(docId);
+      });
+    });
+  </script>
+</body>
+</html>

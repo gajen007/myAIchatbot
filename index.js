@@ -37,6 +37,62 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// Serve chatHistory.html
+app.get('/chatHistory', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'chatHistory.html'));
+});
+
+
+// Serve singleChat.html
+app.get('/singleChat', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'singleChat.html'));
+});
+
+// when jQuery's API call from chatHistory.html
+// Returns every saved chat as a JSON array, most recent first.
+// Only the fields the list view needs are projected — keep the
+// (potentially long) response text out of the list payload.
+app.get('/getChatHistory', async (req, res) => {
+  try {
+    const docs = await chatCollection
+      .find({})
+      .project({ question: 1, datetime: 1, userRating: 1 })
+      .sort({ datetime: -1 })
+      .toArray();
+
+    res.json(docs);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// when jQuery's API call from singleChat.html
+// Returns one full chat document (question, response, datetime,
+// userRating, userFeedback) by its Mongo _id, passed as ?docID=
+app.get('/getSingleChat', async (req, res) => {
+  try {
+    const { docID } = req.query;
+
+    if (!docID) {
+      return res.status(400).json({ error: 'docID parameter required' });
+    }
+    if (!ObjectId.isValid(docID)) {
+      return res.status(400).json({ error: 'invalid docID' });
+    }
+
+    const doc = await chatCollection.findOne({ _id: new ObjectId(docID) });
+
+    if (!doc) {
+      return res.status(404).json({ error: 'document not found' });
+    }
+
+    res.json(doc);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+
 // API endpoint for model query
 // ---- Chat endpoint ----
 app.post('/gajenModel', async (req, res) => {
