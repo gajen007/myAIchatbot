@@ -127,6 +127,9 @@
           <div class="detail-label">Feedback</div>
           <div class="detail-value" id="feedbackValue"></div>
         </div>
+        <div class="detail-block text-end">
+          <button id="deleteChatBtn" class="btn btn-outline-danger btn-sm">Delete Chat</button>
+        </div>
       </div>
     </div>
   </div>
@@ -178,6 +181,31 @@
           const msg = (xhr.responseJSON && xhr.responseJSON.error) || 'Failed to load this chat.';
           $('#statusMessage').removeClass('loading').addClass('error').text('Error: ' + msg);
         }
+      });
+
+      // Delete this chat
+      $('#deleteChatBtn').on('click', function() {
+        if (!confirm('Delete this chat? This cannot be undone.')) {
+          return;
+        }
+
+        const $btn = $(this);
+        $btn.prop('disabled', true).text('Deleting...');
+
+        $.ajax({
+          url: '/deleteSingleChat',
+          type: 'DELETE',
+          data: { chatID: docID },
+          dataType: 'json',
+          success: function() {
+            window.location.href = '/chatHistory';
+          },
+          error: function(xhr) {
+            const msg = (xhr.responseJSON && xhr.responseJSON.error) || 'Failed to delete this chat.';
+            alert('Error: ' + msg);
+            $btn.prop('disabled', false).text('Delete Chat');
+          }
+        });
       });
     });
   </script>

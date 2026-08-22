@@ -218,6 +218,44 @@ app.patch('/gajenModel/:id/feedback', async (req, res) => {
   }
 });
 
+//deleteAllchatHistory
+app.delete('/deleteChatHistory', async (req, res) => {
+  try {
+    const result = await chatCollection.deleteMany({});
+
+    res.json({
+      message: 'Chat history deleted',
+      deletedCount: result.deletedCount
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+//delete particular chat only
+app.delete('/deleteSingleChat', async (req, res) => {
+  try {
+    const { chatID } = req.query;
+
+    if (!chatID) {
+      return res.status(400).json({ error: 'chatID parameter required' });
+    }
+    if (!ObjectId.isValid(chatID)) {
+      return res.status(400).json({ error: 'invalid chatID' });
+    }
+
+    const result = await chatCollection.deleteOne({ _id: new ObjectId(chatID) });
+
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ error: 'document not found' });
+    }
+
+    res.json({ message: 'Chat deleted', deletedCount: result.deletedCount });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Get local IP address
 function getLocalIP() {
   const interfaces = os.networkInterfaces();
