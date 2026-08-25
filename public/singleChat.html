@@ -193,9 +193,8 @@
         $btn.prop('disabled', true).text('Deleting...');
 
         $.ajax({
-          url: '/deleteSingleChat',
+          url: '/deleteSingleChat?chatID=' + encodeURIComponent(docID),
           type: 'DELETE',
-          data: { chatID: docID },
           dataType: 'json',
           success: function() {
             window.location.href = '/chatHistory';
